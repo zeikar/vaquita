@@ -313,10 +313,12 @@ await step('a ⌘-click on a link does not reach a program that takes clicks', a
 	const opened = await until(tab, Boolean, 10000);
 	say('a ⌘-click opens the file', opened === 1, opened);
 	await sidebar.locator('li > button.row', { hasText: 'repo shell' }).click();
-	const focused = await until(terminalFocused, Boolean);
-	await sleep(300);
+	await until(terminalFocused, Boolean);
+	// Echoed by the same tty, so after any report the click sent.
+	await type('after-click');
+	const echoed = await until(async () => (await rowTexts()).some((r) => r.endsWith('after-click')), Boolean);
 	const after = await reports();
-	say('and is not reported', focused && after.length === plain.length, after);
+	say('and is not reported', echoed && after.length === plain.length, after);
 	await page.keyboard.press('Control+c');
 	await type(`printf '\\033[?1000l\\033[?1006l'`);
 });
