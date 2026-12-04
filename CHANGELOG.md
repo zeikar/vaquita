@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.34
+
+- ⌘-clicking a file in Claude Code's output opens it once, in the app; Claude Code 2.1.335 and later opened it beside the chat as well. A plain click is still Claude Code's.
+
 ## 0.1.33
 
 - After an update the app reliably opens again; it sometimes quit without coming back. This takes effect from the next update on, since the version being replaced is the one that relaunches.

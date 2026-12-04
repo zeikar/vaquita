@@ -88,6 +88,7 @@ export class TermView implements ViewLike {
 		this.term.options.linkHandler = { activate: activateUrl, hover, leave, allowNonHttpProtocols: true };
 		this.term.loadAddon(new WebLinksAddon(activateUrl, { hover, leave }));
 		this.term.registerLinkProvider(pathLinkProvider(this.term.buffer, this.cwd, { activate, hover, leave }, pathChecker, createNameFinder(this.cwd)));
+		this.keepCommandClicks();
 		this.term.loadAddon(new ClipboardAddon(undefined, clipboardProvider(() => this.core.pendingReplay > 0, this.report)));
 		this.term.attachCustomKeyEventHandler(
 			keyHandler(
@@ -156,6 +157,22 @@ export class TermView implements ViewLike {
 			},
 			(text) => term.input(text, true),
 		);
+	}
+
+	// A Cmd+click is the app's, for links. A mouse report has no bit for Cmd, so
+	// a program that takes clicks would read it as a plain one, and Claude Code
+	// would open the file in its own panel as well. xterm follows links on the
+	// screen element and reports from the element around it, so a press stopped
+	// here still opens a link; with no press reported, no release is either.
+	// Option forces a selection, which xterm starts on the outer element.
+	private keepCommandClicks(): void {
+		this.term.element!.querySelector<HTMLElement>('.xterm-screen')!.addEventListener('mousedown', (e) => {
+			if (!e.metaKey || e.altKey || e.button !== 0 || this.term.modes.mouseTrackingMode === 'none') return;
+			e.stopPropagation();
+			// What xterm does on a press before it reports it.
+			e.preventDefault();
+			this.term.focus();
+		});
 	}
 
 	private start(container: HTMLElement): void {

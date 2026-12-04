@@ -7,7 +7,9 @@
 // two files share it or only an ignored folder has it; the starting folder's
 // own file counts with the repo's, an ignored one too. A ⌘-click on a path
 // with :line:col opens the editor with the cursor there, also on a tab that
-// is open already, a column past the line's end at its end.
+// is open already, a column past the line's end at its end. With a program that
+// takes mouse clicks, a ⌘-click opens the link and does not reach the program,
+// which still gets a plain click.
 // node checks/links.mjs <dir>, after run.sh up <dir>; see check.sh.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -282,6 +284,41 @@ await step('a path with :line:col opens the editor there', async () => {
 	await until(terminalFocused, Boolean);
 	const again = await openAt('src/lib/lines.txt:2:99', i, 'Y');
 	say('on the open tab, a column past the end is the end of line 2', again.lines?.[1] === 'secondY', again.lines);
+});
+
+await step('a ⌘-click on a link does not reach a program that takes clicks', async () => {
+	await sidebar.locator('li > button.row', { hasText: 'repo shell' }).click();
+	await until(terminalFocused, Boolean);
+	await type('clear');
+	// The tty echoes each report the terminal sends, ESC as ^[.
+	const out = 'docs/guide.md';
+	await type(`printf '\\033[?1000h\\033[?1006h${out}\\n'; cat >/dev/null`);
+	const i = await until(() => outputRow(out), (n) => n >= 0);
+	say('the output row is there', i >= 0, i);
+	const reports = async () => (await rowTexts()).join('\n').match(/\^\[\[<\d+;\d+;\d+[Mm]/g) ?? [];
+	const tab = () => page.locator('.tabs', { hasText: 'guide.md' }).count();
+	await leaveRow(i);
+	await hover(i, out);
+	const t = await until(title, Boolean, 3000);
+	say('the path links', t === path.join(repo, out), t);
+	await page.mouse.down();
+	await page.mouse.up();
+	const plain = await until(reports, (r) => r.length >= 2, 3000);
+	say('a plain click is reported, down and up', plain.length === 2, plain);
+	say('and opens nothing', (await tab()) === 0, await tab());
+	await page.keyboard.down('Meta');
+	await page.mouse.down();
+	await page.mouse.up();
+	await page.keyboard.up('Meta');
+	const opened = await until(tab, Boolean, 10000);
+	say('a ⌘-click opens the file', opened === 1, opened);
+	await sidebar.locator('li > button.row', { hasText: 'repo shell' }).click();
+	const focused = await until(terminalFocused, Boolean);
+	await sleep(300);
+	const after = await reports();
+	say('and is not reported', focused && after.length === plain.length, after);
+	await page.keyboard.press('Control+c');
+	await type(`printf '\\033[?1000l\\033[?1006l'`);
 });
 
 await browser.close();
