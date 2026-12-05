@@ -69,7 +69,7 @@
 
 <svelte:window onpointerdowncapture={() => (pressedOpen = menuOpen)} />
 
-<li class:selected oncontextmenu={context}>
+<li class="repo-head" class:selected oncontextmenu={context}>
 	<button class="chevron" aria-expanded={!collapsed} aria-label="{collapsed ? 'Expand' : 'Collapse'} {label}" onclick={() => ontoggle()}>
 		<Icon name={collapsed ? 'chevron-right' : 'chevron-down'} />
 	</button>
@@ -125,6 +125,11 @@
 	}
 	li:not(:first-child) {
 		margin-top: 12px;
+	}
+	/* Straight after another header (a folded or empty repo) there is no
+	   group to set apart, and a long list of them is mostly gaps. */
+	:global(li.repo-head) + li {
+		margin-top: 4px;
 	}
 	button {
 		border: none;
