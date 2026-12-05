@@ -2,8 +2,9 @@
 // shows its target on hover when it exists and nothing when it does not, a
 // shell variable is a path only when its command assigns it and the expansion
 // exists, the disk is asked once for a row and then not again for a while, and
-// a web link beside a path still links. A bare file name links to the one file
-// of that name in the repo, asked once for a row and then cached, and not when
+// a web link beside a path still links, and a program's web link ends at a
+// parenthesis it did not open. A bare file name links to the one file of that
+// name in the repo, asked once for a row and then cached, and not when
 // two files share it or only an ignored folder has it; the starting folder's
 // own file counts with the repo's, an ignored one too. A ⌘-click on a path
 // with :line:col opens the editor with the cursor there, also on a tab that
@@ -189,6 +190,51 @@ await step('a web link beside a path still links', async () => {
 	const c = calls(off);
 	say('the row asked the disk once', c.length === 1, c);
 	await shot(page, '03-url-and-path');
+});
+
+await step("a program's web link ends at a parenthesis it did not open", async () => {
+	// Marked as Claude Code marks an address in parentheses, the prose after it
+	// included; ')에' is under that link alone, not the plain-text URL detector.
+	const osc8 = (uri, text) => `\\033]8;;${uri}\\033\\\\${text}\\033]8;;\\033\\\\`;
+	const out = 'live (https://example.com/b)에 up';
+	await type(`printf 'live (${osc8('https://example.com/b)에', 'https://example.com/b)에')} up\\n'`);
+	const i = await until(() => outputRow(out), (n) => n >= 0);
+	await leaveRow(i);
+	await hover(i, ')에');
+	const t = await until(title, Boolean, 3000);
+	say('the title is the address alone', t === 'https://example.com/b', t);
+	const off = bridge.offset();
+	await page.keyboard.down('Meta');
+	await page.mouse.down();
+	await page.mouse.up();
+	await page.keyboard.up('Meta');
+	const opened = await until(() => bridge.since(off).filter((l) => l.startsWith('invoke plugin:opener|open_url')), (l) => l.length > 0, 3000);
+	say('a ⌘-click opens the address alone', opened?.length === 1 && opened[0].includes('"https://example.com/b"'), opened);
+
+	// Not after a parenthesis, an unmatched ')' is the address's own, and so it
+	// is under a label of the link's own.
+	const own = 'file at https://example.com/a)b.pdf (download)';
+	await type(`printf 'file at ${osc8('https://example.com/a)b.pdf', 'https://example.com/a)b.pdf')} (${osc8('https://example.com/a)b.pdf', 'download')})\\n'`);
+	const j = await until(() => outputRow(own), (n) => n >= 0);
+	await leaveRow(j);
+	await hover(j, ')b.pdf');
+	const u = await until(title, Boolean, 3000);
+	say("a link that follows no '(' keeps its ')'", u === 'https://example.com/a)b.pdf', u);
+	await leaveRow(j);
+	await hover(j, 'download');
+	const v = await until(title, Boolean, 3000);
+	say("a link with a label keeps its ')'", v === 'https://example.com/a)b.pdf', v);
+
+	// Wrapped: the '(' a dozen columns from the right edge, so the link goes on
+	// in the next row, which xterm hands over by itself.
+	await type(`printf "%$(( $(stty size | cut -d' ' -f2) - 12 ))s(" ''; printf '${osc8('https://example.com/c)에', 'https://example.com/c)에')} end\\n'`);
+	const k = await until(async () => (await rowTexts()).findLastIndex((r) => r.endsWith(')에 end') && !r.includes('printf')), (n) => n >= 0);
+	const rows = await rowTexts();
+	say('the link wraps', k > 0 && rows[k - 1].includes('(https://') && !rows[k].includes('https'), [rows[k - 1], rows[k]]);
+	await leaveRow(k);
+	await hover(k, ')에');
+	const w = await until(title, Boolean, 3000);
+	say('its next row opens the address alone', w === 'https://example.com/c', w);
 });
 
 await step('a bare file name links to the one file in the repo that has it', async () => {

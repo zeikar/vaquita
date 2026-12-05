@@ -2,11 +2,12 @@ import { ClipboardAddon } from '@xterm/addon-clipboard';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
-import { Terminal } from '@xterm/xterm';
+import { Terminal, type IBufferRange } from '@xterm/xterm';
 import { clipboardProvider } from './clipboard-provider';
 import { installHangulFix, type HangulFix } from './hangul-fix';
 import { keyHandler } from './keys';
 import { layoutHeld } from './layout-hold';
+import { shownUrl, trimUrl } from './links';
 import { activateUri, type LineCol, type LinkText } from './file-links';
 import type { Tone, ViewLike } from './manager';
 import { createNameFinder, pathChecker } from './path-exists';
@@ -85,7 +86,16 @@ export class TermView implements ViewLike {
 		const leave = () => {
 			container.title = '';
 		};
-		this.term.options.linkHandler = { activate: activateUrl, hover, leave, allowNonHttpProtocols: true };
+		// xterm hands over the link's part on one row; the decision is made on its
+		// whole line, so every row of a wrapped link opens the same place. A target
+		// with nothing to cut leaves the buffer unread.
+		const osc8 = (uri: string, range: IBufferRange) => (trimUrl(uri) === uri ? uri : shownUrl(uri, this.logicalLine(range.start.y - 1)));
+		this.term.options.linkHandler = {
+			activate: (e, uri, range) => activateUrl(e, osc8(uri, range)),
+			hover: (e, uri, range) => hover(e, osc8(uri, range)),
+			leave,
+			allowNonHttpProtocols: true,
+		};
 		this.term.loadAddon(new WebLinksAddon(activateUrl, { hover, leave }));
 		this.term.registerLinkProvider(pathLinkProvider(this.term.buffer, this.cwd, { activate, hover, leave }, pathChecker, createNameFinder(this.cwd)));
 		this.keepCommandClicks();
@@ -98,6 +108,16 @@ export class TermView implements ViewLike {
 		);
 		// The pane can show a view before it has created the view's element.
 		if (this.visible) this.start(container);
+	}
+
+	// Row y's text with the rows it wraps from and onto.
+	private logicalLine(y: number): string {
+		const buf = this.term.buffer.active;
+		let top = y;
+		while (top > 0 && buf.getLine(top)?.isWrapped) top--;
+		let text = '';
+		for (let r = top; r === top || buf.getLine(r)?.isWrapped; r++) text += buf.getLine(r)?.translateToString(true) ?? '';
+		return text;
 	}
 
 	show(): void {

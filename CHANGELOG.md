@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.36
+
+- ⌘-clicking a web address Claude Code wrote in parentheses, such as `(https://example.com/)`, opens the address alone; the `)` and any word right after it were part of the link.
+
 ## 0.1.35
 
 - Repos with no sessions shown, empty or folded, sit closer together in the sidebar, so a long list of them takes less room.
