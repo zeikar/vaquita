@@ -14,6 +14,9 @@ func TestNormalizeTitle(t *testing.T) {
 		"42 files":         "42 files",
 		"한글 제목":            "한글 제목",
 		"⠙ ⠙":              "",
+		"[repo] Fix":       "[repo] Fix",
+		"✳ (fix) tests":    "(fix) tests",
+		"⠋ #42 crash":      "#42 crash",
 		" ":                "",
 	} {
 		if got := normalizeTitle([]byte(in)); got != want {

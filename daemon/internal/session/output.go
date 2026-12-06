@@ -258,11 +258,12 @@ func (o *Output) agentHolds() bool {
 }
 
 // normalizeTitle trims a window title and drops the runes before its first
-// letter or digit: Codex and older Claude Code versions put spinner or status
-// glyphs there.
+// letter, digit or visible ASCII character: Codex and older Claude Code
+// versions put spinner or status glyphs there, all outside ASCII, while a
+// title of its own may open with a bracket, as in "[repo] topic".
 func normalizeTitle(p []byte) string {
 	return strings.TrimRightFunc(strings.TrimLeftFunc(string(p), func(r rune) bool {
-		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && (r <= ' ' || r >= 0x7f)
 	}), unicode.IsSpace)
 }
 
