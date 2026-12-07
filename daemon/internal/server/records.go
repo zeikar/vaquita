@@ -59,6 +59,9 @@ func (c *conn) reopen(m protocol.Reopen) {
 	rec := e.rec
 	t.mu.Unlock()
 	// Out of t.mu: whether Claude Code saved the conversation is a disk read.
+	// A Claude started anew still carries the unsaved id until it reports its
+	// own, so a restart before that starts anew again rather than continuing
+	// another conversation.
 	saved := func(id string) bool { return convid.ClaudeSaved(t.userHome, id) }
 	cmd := session.RestoreCommand(rec.Cmd, rec.Agent, rec.Conversation, saved)
 	c.startSession(rec.Cwd, cmd, "", m.Cols, m.Rows, e)

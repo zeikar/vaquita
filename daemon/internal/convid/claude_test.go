@@ -82,34 +82,42 @@ func TestReadClaude(t *testing.T) {
 }
 
 func TestClaudeSaved(t *testing.T) {
-	project := func(home string) string { return filepath.Join(home, ".claude", "projects", "-tmp-repo") }
+	write := func(t *testing.T, home, folder, id string) {
+		t.Helper()
+		dir := filepath.Join(home, ".claude", "projects", folder)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, id+".jsonl"), []byte("{}\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, tc := range []struct {
 		name  string
-		setup func(home string)
+		setup func(t *testing.T, home string)
 		want  bool
 	}{
-		{"saved", func(home string) {
-			os.MkdirAll(project(home), 0o755)
-			os.WriteFile(filepath.Join(project(home), idA+".jsonl"), []byte("{}\n"), 0o644)
+		{"saved", func(t *testing.T, home string) { write(t, home, "-tmp-repo", idA) }, true},
+		{"saved under another folder", func(t *testing.T, home string) {
+			write(t, home, "-tmp-repo", idB)
+			write(t, home, "-tmp-other", idA)
 		}, true},
-		{"saved under another folder", func(home string) {
-			dir := filepath.Join(home, ".claude", "projects", "-tmp-other")
-			os.MkdirAll(project(home), 0o755)
-			os.MkdirAll(dir, 0o755)
-			os.WriteFile(filepath.Join(dir, idA+".jsonl"), []byte("{}\n"), 0o644)
-		}, true},
-		{"never saved", func(home string) {
-			os.MkdirAll(project(home), 0o755)
-			os.WriteFile(filepath.Join(project(home), idB+".jsonl"), []byte("{}\n"), 0o644)
-		}, false},
-		{"no projects folder", func(string) {}, true},
+		{"never saved", func(t *testing.T, home string) { write(t, home, "-tmp-repo", idB) }, false},
+		{"no projects folder", func(*testing.T, string) {}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
-			tc.setup(home)
+			tc.setup(t, home)
 			if got := ClaudeSaved(home, idA); got != tc.want {
 				t.Errorf("ClaudeSaved = %v, want %v", got, tc.want)
 			}
 		})
+	}
+
+	// A home whose path a glob would read as a pattern.
+	home := filepath.Join(t.TempDir(), "[x]")
+	write(t, home, "-tmp-repo", idA)
+	if !ClaudeSaved(home, idA) {
+		t.Errorf("ClaudeSaved under %q = false, want true", home)
 	}
 }
