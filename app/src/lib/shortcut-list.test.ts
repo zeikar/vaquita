@@ -10,6 +10,7 @@ describe('chordLabel', () => {
 		expect(chordLabel({ key: '[', meta: true, shift: true })).toBe('⌘⇧[');
 		expect(chordLabel({ key: 'Enter', shift: true })).toBe('⇧Enter');
 		expect(chordLabel({ key: '1', meta: true })).toBe('⌘1');
+		expect(chordLabel({ key: 'Backspace', meta: true })).toBe('⌘⌫');
 	});
 });
 

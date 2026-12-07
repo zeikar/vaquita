@@ -37,6 +37,14 @@ function lineEnd(ev: KeyboardEvent): string | null {
 	return ev.key === 'ArrowLeft' ? '\x01' : ev.key === 'ArrowRight' ? '\x05' : null;
 }
 
+// Cmd+Backspace alone deletes back to the start of the line, as in a text
+// field: sent as Ctrl+U, which both agents' prompts read so (a shell may clear
+// the whole line). xterm would send a plain DEL, and WebKit would delete in the
+// hidden textarea (deleteToBeginningOfLine:), as ⌘← moves its caret.
+function isCmdBackspace(ev: KeyboardEvent): boolean {
+	return ev.type === 'keydown' && ev.key === 'Backspace' && ev.metaKey && !ev.ctrlKey && !ev.altKey && !ev.shiftKey && !belongsToIME(ev);
+}
+
 // A Cmd press while an IME composes. On a keydown during a composition xterm
 // sends the composed text at once, unless the key is the IME's own (229) or
 // Shift, Ctrl or Option, and sends it again when the composition ends, with
@@ -52,15 +60,15 @@ function isCmdWhileComposing(ev: KeyboardEvent): boolean {
 export function keyHandler(send: (text: string) => void, commit: () => void): (ev: KeyboardEvent) => boolean {
 	return (ev) => {
 		if (swallowsKeypress(ev) || isCmdWhileComposing(ev)) return false;
-		if (isCmdArrow(ev)) {
-			// Cancelled, so the hidden textarea's caret stays where it is.
+		if (isCmdArrow(ev) || isCmdBackspace(ev)) {
+			// Cancelled, so the hidden textarea stays as the input method left it.
 			ev.preventDefault();
-			const end = lineEnd(ev);
-			if (end !== null) {
+			const s = isCmdBackspace(ev) ? '\x15' : lineEnd(ev);
+			if (s !== null) {
 				// The input method may not end its syllable for a key it does not
 				// act on, and would go on composing the one sent here.
 				commit();
-				send(end);
+				send(s);
 			}
 			return false;
 		}

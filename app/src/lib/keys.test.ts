@@ -68,6 +68,44 @@ describe('keyHandler', () => {
 	});
 });
 
+describe('keyHandler, Cmd and Backspace', () => {
+	function setup() {
+		const done: string[] = [];
+		const handle = keyHandler(
+			(t) => void done.push(`send ${JSON.stringify(t)}`),
+			() => void done.push('commit'),
+		);
+		// Whether xterm goes on with the key, and whether WebKit does.
+		const press = (init: Partial<KeyboardEvent> = {}) => {
+			const preventDefault = vi.fn();
+			const xterm = handle(key('keydown', { key: 'Backspace', keyCode: 8, metaKey: true, preventDefault, ...init }));
+			return { xterm, webkit: preventDefault.mock.calls.length === 0 };
+		};
+		return { done, press };
+	}
+
+	it('sends Ctrl+U, after ending the syllable being composed, and keeps the key from the hidden textarea', () => {
+		const { done, press } = setup();
+		expect(press()).toEqual({ xterm: false, webkit: false });
+		expect(done).toEqual(['commit', 'send "\\u0015"']);
+	});
+
+	it('leaves Backspace without Cmd, with another modifier too, and one that belongs to an IME to xterm', () => {
+		const { done, press } = setup();
+		for (const init of [{ metaKey: false }, { metaKey: false, altKey: true }, { shiftKey: true }, { altKey: true }, { ctrlKey: true }, { keyCode: 229 }, { isComposing: true }]) {
+			expect(press(init), JSON.stringify(init)).toEqual({ xterm: true, webkit: true });
+		}
+		expect(done).toEqual([]);
+	});
+
+	it('acts on the keydown only', () => {
+		const { done } = setup();
+		const handle = keyHandler((t) => void done.push(t), () => void done.push('commit'));
+		expect(handle(key('keyup', { key: 'Backspace', keyCode: 8, metaKey: true }))).toBe(true);
+		expect(done).toEqual([]);
+	});
+});
+
 describe('keyHandler, Cmd and an arrow', () => {
 	const KEY_CODES: Record<string, number> = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 

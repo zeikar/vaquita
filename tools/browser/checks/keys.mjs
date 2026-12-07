@@ -1,7 +1,7 @@
 // The keys a session's terminal and the tab bar take: ⌘← and ⌘→ go to the
-// ends of the line being typed, a ⌘ press during a composition types nothing
-// twice, ⌥⌘← and ⌥⌘→ step through the tabs, from the terminal and from a
-// file's tab, ⌥⌘↑ and ⌥⌘↓ step through the repos and Other (also from an
+// ends of the line being typed, ⌘⌫ deletes back to its start, a ⌘ press
+// during a composition types nothing twice, ⌥⌘← and ⌥⌘→ step through the
+// tabs, from the terminal and from a file's tab, ⌥⌘↑ and ⌥⌘↓ step through the repos and Other (also from an
 // editor, which would add a cursor, and not under the new-session dialog), and
 // ⌘⇧C and ⌘⇧X start Claude or Codex in the shown repo, or open the dialog on
 // that kind where no repo is shown. The shortcut list holds the focus and
@@ -92,7 +92,12 @@ await step('Meta+ArrowLeft and Meta+ArrowRight in the terminal', async () => {
 	const others = await caret();
 	say('nor do Shift+Meta+ArrowLeft and Meta+ArrowUp move or select in it', others.at === others.value.length && (await page.evaluate(() => document.activeElement.selectionEnd)) === others.at, others);
 	await shot(page, '01-line-ends');
-	await page.keyboard.press('Control+u');
+	const typed = await caret();
+	await page.keyboard.press('Meta+Backspace');
+	row = await until(lastRow, (r) => !r.includes('echo abc'));
+	say('Meta+Backspace: the line before the cursor is gone', !row.includes('echo abc'), row);
+	const left = await caret();
+	say('and the hidden textarea is as it was', left.at === typed.at && left.value === typed.value, left);
 });
 
 // In the released app the Korean input method composes with composition

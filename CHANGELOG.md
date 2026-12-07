@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.38
+
+- In a terminal, ⌘⌫ deletes back to the start of the line you are typing, as in a text field.
+
 ## 0.1.37
 
 - A session title that starts with a bracket or other ASCII mark, such as `[repo] topic`, keeps it; the daemon dropped everything before the first letter or digit.

@@ -16,11 +16,11 @@ export interface Chord {
 	shift?: boolean;
 }
 
-const ARROWS: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+const SYMBOLS: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Backspace: '⌫' };
 
 // As docs/app.md writes a key: ⌃ ⌥ ⌘ ⇧, then the key.
 export function chordLabel(c: Chord): string {
-	const key = ARROWS[c.key] ?? (c.key.length === 1 ? c.key.toUpperCase() : c.key);
+	const key = SYMBOLS[c.key] ?? (c.key.length === 1 ? c.key.toUpperCase() : c.key);
 	return `${c.ctrl ? '⌃' : ''}${c.alt ? '⌥' : ''}${c.meta ? '⌘' : ''}${c.shift ? '⇧' : ''}${key}`;
 }
 
@@ -88,6 +88,7 @@ export const SHORTCUTS: Section[] = [
 		entries: [
 			{ does: 'Start of line', keys: [terminal({ key: 'ArrowLeft', meta: true })] },
 			{ does: 'End of line', keys: [terminal({ key: 'ArrowRight', meta: true })] },
+			{ does: 'Delete to start of line', keys: [terminal({ key: 'Backspace', meta: true })] },
 			{ does: 'New line without sending', keys: [terminal({ key: 'Enter', shift: true })] },
 			{ does: 'Open a link or path', keys: [{ by: 'mouse', label: '⌘-click' }] },
 		],
