@@ -73,19 +73,20 @@ func ReadClaude(home string, members []Member, foreground int) string {
 // ClaudeSaved reports whether Claude Code has saved the conversation id, as
 // ~/.claude/projects/<folder>/<id>.jsonl. The pid file names a conversation
 // from the start, but its file is written with the first message, and
-// `claude --resume` cannot find one closed before that. Whatever cannot be
-// read, the projects folder missing as in a Claude Code that keeps its files
-// elsewhere, counts as saved, so the resume is tried.
+// `claude --resume` cannot find one closed before that. The id was read from
+// the same ~/.claude, so with no projects folder nothing was saved; whatever
+// else cannot be read counts as saved, so the resume is tried.
 func ClaudeSaved(home, id string) bool {
 	if home == "" || !ValidID(id) {
 		return true
 	}
 	dir := filepath.Join(home, ".claude", "projects")
 	d, err := os.Open(dir)
+	if os.IsNotExist(err) {
+		return false
+	}
 	if err != nil {
-		if !os.IsNotExist(err) {
-			slog.Debug("convid: open claude projects", "err", err)
-		}
+		slog.Debug("convid: open claude projects", "err", err)
 		return true
 	}
 	defer d.Close()

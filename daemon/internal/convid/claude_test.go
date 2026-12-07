@@ -114,7 +114,7 @@ func TestClaudeSaved(t *testing.T) {
 			}
 			write(t, home, "-tmp-repo-last", idA)
 		}, true},
-		{"no projects folder", func(*testing.T, string) {}, true},
+		{"no projects folder", func(*testing.T, string) {}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()

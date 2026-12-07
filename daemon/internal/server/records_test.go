@@ -99,10 +99,18 @@ const stubCodexOptions = `-c tui.notifications=["agent-turn-complete","approval-
 // stubAgents defines shell functions for claude and codex in $HOME/.profile,
 // which a login shell sources before the command, so that a session never
 // launches the real agents found on PATH. Call it after startSessionServer,
-// which points HOME at a temporary directory.
+// which points HOME at a temporary directory. Claude Code has saved convA, so
+// a record holding it is resumed; convUnsaved it has not.
 func stubAgents(t *testing.T) {
 	t.Helper()
 	writeProfile(t, "claude() { printf 'stub:claude:%s\\n' \"$*\"; }\ncodex() { printf 'stub:codex:%s\\n' \"$*\"; }\n")
+	project := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "-tmp-repo")
+	if err := os.MkdirAll(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, convA+".jsonl"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // writeProfile writes stub to $HOME/.profile.
@@ -233,13 +241,6 @@ func TestReopenMapsAgentCommands(t *testing.T) {
 	}
 	srv := startRecords(t, recs...)
 	stubAgents(t)
-	project := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "-tmp-repo")
-	if err := os.MkdirAll(project, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(project, convA+".jsonl"), []byte("{}\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
 	a := dialClient(t, srv)
 
 	// The agent kind comes from the record, not from the command.
