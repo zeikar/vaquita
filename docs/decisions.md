@@ -110,7 +110,7 @@ The projection table is re-checked with `tools/probe` ([probe.md](probe.md)) whe
 
 ## Reopening after a restart
 
-Reopen resumes the session's own conversation by id (`claude --resume <id>`, `codex resume <id>`), falling back to `--continue` and `resume --last` when no id was noted ([daemon.md](daemon.md#reopening-sessions-after-a-restart)).
+Reopen resumes the session's own conversation by id (`claude --resume <id>`, `codex resume <id>`), falling back to `--continue` and `resume --last` when no id was noted ([daemon.md](daemon.md#reopening-sessions-after-a-restart)). A Claude Code id whose conversation file does not exist, as for one closed before its first message, starts a new `claude`: continuing would open another conversation.
 
 At first no id was to be kept, since Claude Code's changes on `/clear`. That changed on 2026-10-23, after seeing Orca keep an id per terminal: with ids, two agents of the same kind in one folder each come back to their own conversation. Without hooks the ids come from the agents' files. Claude Code keeps one per process under `~/.claude/sessions`, written at start and replaced on `/clear`, but it is not a documented format. Codex has no such file and does not keep its conversation file open, so the daemon guesses by folder and start time, accepting that it can now and then pick another conversation.
 

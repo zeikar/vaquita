@@ -102,7 +102,18 @@ func TestClaudeSaved(t *testing.T) {
 			write(t, home, "-tmp-repo", idB)
 			write(t, home, "-tmp-other", idA)
 		}, true},
-		{"never saved", func(t *testing.T, home string) { write(t, home, "-tmp-repo", idB) }, false},
+		{"never saved", func(t *testing.T, home string) {
+			write(t, home, "-tmp-repo", idB)
+			if err := os.WriteFile(filepath.Join(home, ".claude", "projects", ".DS_Store"), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}, false},
+		{"saved among many folders", func(t *testing.T, home string) {
+			for i := range 150 {
+				write(t, home, "-tmp-repo"+strconv.Itoa(i), idB)
+			}
+			write(t, home, "-tmp-repo-last", idA)
+		}, true},
 		{"no projects folder", func(*testing.T, string) {}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

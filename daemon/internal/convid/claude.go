@@ -2,10 +2,14 @@ package convid
 
 import (
 	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
+	"syscall"
 	"time"
 )
 
@@ -77,18 +81,33 @@ func ClaudeSaved(home, id string) bool {
 		return true
 	}
 	dir := filepath.Join(home, ".claude", "projects")
-	folders, err := os.ReadDir(dir)
+	d, err := os.Open(dir)
 	if err != nil {
 		if !os.IsNotExist(err) {
-			slog.Debug("convid: read claude projects", "err", err)
+			slog.Debug("convid: open claude projects", "err", err)
 		}
 		return true
 	}
-	for _, f := range folders {
-		_, err := os.Stat(filepath.Join(dir, f.Name(), id+".jsonl"))
-		if err == nil || !os.IsNotExist(err) {
+	defer d.Close()
+	// In batches, so that a large folder is never held whole.
+	for {
+		entries, err := d.ReadDir(64)
+		for _, e := range entries {
+			// A file beside the folders, such as .DS_Store, holds no transcript.
+			if !e.IsDir() && e.Type()&fs.ModeSymlink == 0 {
+				continue
+			}
+			_, err := os.Stat(filepath.Join(dir, e.Name(), id+".jsonl"))
+			if err == nil || !os.IsNotExist(err) && !errors.Is(err, syscall.ENOTDIR) {
+				return true
+			}
+		}
+		if err == io.EOF {
+			return false
+		}
+		if err != nil {
+			slog.Debug("convid: read claude projects", "err", err)
 			return true
 		}
 	}
-	return false
 }
