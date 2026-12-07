@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zeikar/vaquita/daemon/internal/convid"
 	"github.com/zeikar/vaquita/daemon/internal/protocol"
 	"github.com/zeikar/vaquita/daemon/internal/session"
 	"github.com/zeikar/vaquita/daemon/internal/state"
@@ -55,10 +56,12 @@ func (c *conn) reopen(m protocol.Reopen) {
 		return
 	}
 	e.reopening = true
-	cwd := e.rec.Cwd
-	cmd := session.RestoreCommand(e.rec.Cmd, e.rec.Agent, e.rec.Conversation)
+	rec := e.rec
 	t.mu.Unlock()
-	c.startSession(cwd, cmd, "", m.Cols, m.Rows, e)
+	// Out of t.mu: whether Claude Code saved the conversation is a disk read.
+	saved := func(id string) bool { return convid.ClaudeSaved(t.userHome, id) }
+	cmd := session.RestoreCommand(rec.Cmd, rec.Agent, rec.Conversation, saved)
+	c.startSession(rec.Cwd, cmd, "", m.Cols, m.Rows, e)
 }
 
 // reopenTitle is the title of the session reopened from rec running cmd:

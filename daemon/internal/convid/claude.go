@@ -65,3 +65,26 @@ func ReadClaude(home string, members []Member, foreground int) string {
 	}
 	return best.id
 }
+
+// ClaudeSaved reports whether Claude Code has saved the conversation id, as
+// ~/.claude/projects/<folder>/<id>.jsonl. The pid file names a conversation
+// from the start, but its file is written with the first message, and
+// `claude --resume` cannot find one closed before that. Without a projects
+// folder, as in a Claude Code that keeps its files elsewhere, it is taken as
+// saved, so the resume is tried.
+func ClaudeSaved(home, id string) bool {
+	// A UUID-shaped id holds no pattern characters.
+	if home == "" || !ValidID(id) {
+		return true
+	}
+	dir := filepath.Join(home, ".claude", "projects")
+	if _, err := os.Stat(dir); err != nil {
+		return true
+	}
+	found, err := filepath.Glob(filepath.Join(dir, "*", id+".jsonl"))
+	if err != nil {
+		slog.Debug("convid: glob claude transcripts", "err", err)
+		return true
+	}
+	return len(found) > 0
+}

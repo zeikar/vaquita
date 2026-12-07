@@ -71,8 +71,13 @@ func TestAgentCommandSurvivesTheShell(t *testing.T) {
 
 func TestRestoreCommand(t *testing.T) {
 	const id = "0b6c8a5e-1f2d-4c3b-9a8e-7d6c5b4a3f21"
+	// A Claude conversation closed before its first message: nothing to resume.
+	const unsaved = "1b6c8a5e-1f2d-4c3b-9a8e-7d6c5b4a3f21"
+	saved := func(id string) bool { return id != unsaved }
 	tests := []struct{ cmd, agent, id, want string }{
 		{"claude", "", "", "claude --continue"},
+		{"claude", "claude", unsaved, "claude"},
+		{"codex", "codex", unsaved, "codex resume '" + unsaved + "'"},
 		{"claude --model haiku", "", "", "claude --continue"},
 		{"", "claude", id, "claude --resume '" + id + "'"},
 		{"claude --continue", "claude", id, "claude --resume '" + id + "'"},
@@ -94,12 +99,12 @@ func TestRestoreCommand(t *testing.T) {
 		{"", "other", id, ""},
 	}
 	for _, tt := range tests {
-		if got := RestoreCommand(tt.cmd, tt.agent, tt.id); got != tt.want {
+		if got := RestoreCommand(tt.cmd, tt.agent, tt.id, saved); got != tt.want {
 			t.Errorf("RestoreCommand(%q, %q, %q) = %q, want %q", tt.cmd, tt.agent, tt.id, got, tt.want)
 		}
 	}
 	want := "codex" + codexOpts + " resume '" + id + "'"
-	if got := AgentCommand(RestoreCommand("codex", "codex", id)); got != want {
+	if got := AgentCommand(RestoreCommand("codex", "codex", id, saved)); got != want {
 		t.Errorf("AgentCommand(RestoreCommand) = %q, want %q", got, want)
 	}
 }

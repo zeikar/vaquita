@@ -2,8 +2,10 @@
 // a PTY session, so that a session can be reopened into the same conversation.
 //
 // Claude Code writes ~/.claude/sessions/<pid>.json for each running process,
-// with the current conversation id as "sessionId". Codex has no such file; its
-// conversation file ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl
+// with the current conversation id as "sessionId", and saves the conversation
+// as ~/.claude/projects/<folder>/<id>.jsonl from its first message on. Codex
+// has no file per process; its conversation file
+// ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl
 // starts with a session_meta line carrying the id, cwd and start time, so the
 // id is inferred from the files written since the session started.
 //

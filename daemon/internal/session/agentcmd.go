@@ -65,7 +65,10 @@ func firstWord(cmd string) (rest string, end int) {
 // before it) is dropped: it may already be a resume of another conversation,
 // and keeping it would make a second restore differ from the first. The
 // result is meant to go through AgentCommand, which adds Codex's options.
-func RestoreCommand(cmd, agent, id string) string {
+// claudeSaved tells whether Claude Code saved a conversation: one closed
+// before its first message is not, and starts anew rather than continuing
+// another.
+func RestoreCommand(cmd, agent, id string, claudeSaved func(id string) bool) string {
 	kind := agent
 	if kind != "claude" && kind != "codex" {
 		rest, end := firstWord(cmd)
@@ -86,6 +89,8 @@ func RestoreCommand(cmd, agent, id string) string {
 	}
 	ok := convid.ValidID(id)
 	switch {
+	case kind == "claude" && ok && !claudeSaved(id):
+		return "claude"
 	case kind == "claude" && ok:
 		return "claude --resume " + shellQuote(id)
 	case kind == "claude":

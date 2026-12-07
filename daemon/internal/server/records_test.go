@@ -205,8 +205,9 @@ func TestReopenRecord(t *testing.T) {
 }
 
 // The agent is resumed by the recorded conversation id, or by its continue
-// without one, through AgentCommand; the new record keeps the restored
-// command and the agent and id. An agent session with neither name nor title
+// without one, through AgentCommand, and a Claude conversation closed before
+// its first message, which Claude Code never saved, starts anew; the new
+// record keeps the restored command and the agent and id. An agent session with neither name nor title
 // gets the agent's name as its title, so that its row shows no id until the
 // agent gives the session a title of its own.
 func TestReopenMapsAgentCommands(t *testing.T) {
@@ -220,16 +221,25 @@ func TestReopenMapsAgentCommands(t *testing.T) {
 		{goneRecord(t, 4, t.TempDir(), "codex"), "stub:codex:" + stubCodexOptions + " resume " + convB, "codex resume '" + convB + "'", "", "codex"},
 		// A plain shell prints nothing to wait for.
 		{goneRecord(t, 5, t.TempDir(), "old"), "", "", "", ""},
+		{goneRecord(t, 6, t.TempDir(), "claude"), "stub:claude:\r\n", "claude", "", "claude"},
 	}
 	cases[0].rec.Name = "x"
 	cases[2].rec.Agent, cases[2].rec.Conversation = "claude", convA
 	cases[3].rec.Agent, cases[3].rec.Conversation = "codex", convB
+	cases[5].rec.Agent, cases[5].rec.Conversation = "claude", convUnsaved
 	var recs []state.SessionRecord
 	for _, c := range cases {
 		recs = append(recs, c.rec)
 	}
 	srv := startRecords(t, recs...)
 	stubAgents(t)
+	project := filepath.Join(os.Getenv("HOME"), ".claude", "projects", "-tmp-repo")
+	if err := os.MkdirAll(project, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(project, convA+".jsonl"), []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	a := dialClient(t, srv)
 
 	// The agent kind comes from the record, not from the command.

@@ -5,6 +5,7 @@ Each release's notes open with its section here.
 ## 0.1.38
 
 - In a terminal, ⌘⌫ deletes back to the start of the line you are typing, as in a text field.
+- Reopening a Claude Code session after a restart starts a new conversation when nothing was typed in it before, instead of failing with "No conversation found".
 
 ## 0.1.37
 

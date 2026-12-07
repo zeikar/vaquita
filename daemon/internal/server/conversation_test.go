@@ -16,6 +16,8 @@ import (
 const (
 	convA = "1e384cb4-cf8e-4a61-b8be-9bbd9f093a8c"
 	convB = "01a166f1-5cfb-7552-a0bd-cd891592ca64"
+	// A Claude conversation with no saved file.
+	convUnsaved = "2e384cb4-cf8e-4a61-b8be-9bbd9f093a8c"
 	// Ascending, so that of two codex files dated in the same second the
 	// later id is the later name, which wins the tie.
 	codex1 = "11111111-1111-4111-8111-111111111111"
