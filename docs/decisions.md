@@ -4,7 +4,7 @@ Why vaquita is built the way it is. [app.md](app.md) and [daemon.md](daemon.md) 
 
 ## Why it exists
 
-vaquita keeps the part of [Orca](https://www.onorca.dev/) that was used every day, running agents and terminals side by side, and drops the weight. Measured on a test machine with about ten mostly idle sessions, Orca ran 11 processes with about 1.4 GB of resident memory and about 15% CPU in total. Most of that came from its design rather than from Electron:
+vaquita keeps the part of [Orca](https://orca.dev/) that was used every day, running agents and terminals side by side, and drops the weight. Measured on a test machine with about ten mostly idle sessions, Orca ran 11 processes with about 1.4 GB of resident memory and about 15% CPU in total. Most of that came from its design rather than from Electron:
 
 - the same PTY output is parsed by three VT emulators (a headless one in its daemon, one in its main process, and the renderer's);
 - more than ten servers, workers and pollers run from startup;
