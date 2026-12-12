@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.39
+
+- Selecting text in a terminal with the mouse copies it, as Claude Code already does in its own screen; ⌘C is no longer needed.
+
 ## 0.1.38
 
 - In a terminal, ⌘⌫ deletes back to the start of the line you are typing, as in a text field.
