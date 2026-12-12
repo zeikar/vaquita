@@ -5,11 +5,11 @@ import { copyOnSelect } from './copy-on-select';
 function setup(write = vi.fn((_text: string) => Promise.resolve())) {
 	const element = document.createElement('div');
 	document.body.append(element);
-	const term = { element, modes: { mouseTrackingMode: 'none' }, selection: '', getSelection: () => term.selection };
+	const term = { element, modes: { mouseTrackingMode: 'none' }, selection: '', getSelection: () => term.selection, getSelectionPosition: () => (term.selection ? { end: term.selection.length } : undefined) };
 	const report = vi.fn();
 	copyOnSelect(term as never, report, write);
 	const down = (init: MouseEventInit = {}) => element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, ...init }));
-	const up = (init: MouseEventInit = {}) => document.dispatchEvent(new MouseEvent('mouseup', init));
+	const up = (init: MouseEventInit = {}) => document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, ...init }));
 	return { term, write, report, down, up };
 }
 
@@ -31,6 +31,27 @@ describe('copyOnSelect', () => {
 		t.down();
 		t.up();
 		expect(t.write).toHaveBeenCalledTimes(2);
+	});
+
+	it('copies what a Shift press extends, not a selection it leaves as it was', () => {
+		const t = setup();
+		t.term.selection = 'all of it';
+		t.down({ shiftKey: true });
+		t.up({ shiftKey: true });
+		expect(t.write).not.toHaveBeenCalled();
+		t.down({ shiftKey: true });
+		t.term.selection = 'all of it and more';
+		t.up({ shiftKey: true });
+		expect(t.write.mock.calls).toEqual([['all of it and more']]);
+	});
+
+	it('copies nothing once the terminal is gone', () => {
+		const t = setup();
+		t.down();
+		t.term.selection = 'hello';
+		t.term.element.remove();
+		t.up();
+		expect(t.write).not.toHaveBeenCalled();
 	});
 
 	it('leaves the clipboard alone when nothing or only blanks are selected', () => {

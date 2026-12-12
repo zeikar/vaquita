@@ -1,6 +1,7 @@
 // Text selected in a terminal with the mouse is copied once the button is let
-// go: a drag, the same drag again after typing cleared it, and a double click;
-// not a plain click, a right click or a double click on blanks. With a program
+// go: a drag, the same drag again after typing cleared it, a double click and a
+// Shift+click that extends; not a plain click, a right click, Select All or a
+// double click on blanks. With a program
 // that tracks the mouse, a plain drag copies nothing and an Option-drag copies,
 // and a ⌘-click afterwards does not copy that selection again.
 // node checks/copy.mjs <dir>, after run.sh up <dir>; see check.sh.
@@ -86,6 +87,22 @@ await step('in a shell', async () => {
 	const right = await copied(() => page.mouse.click(r.x + r.cell * 2.5, r.y, { button: 'right' }), false);
 	say('a right click copies nothing', is(right), right);
 	await page.keyboard.press('Escape');
+	await drag(r, 0, 5);
+	await sleep(600);
+	const extended = await copied(async () => {
+		await page.keyboard.down('Shift');
+		await page.mouse.click(r.x + r.cell * 9.9, r.y);
+		await page.keyboard.up('Shift');
+	});
+	say('a Shift+click copies the selection it extends', is(extended, 'alpha beta'), extended);
+	await page.keyboard.press('Meta+a');
+	const all = await copied(async () => {
+		await page.keyboard.down('Shift');
+		await page.mouse.click(r.x + r.cell * 9.9, r.y);
+		await page.keyboard.up('Shift');
+	}, false);
+	say('⌘A, then a Shift+click, copies nothing', is(all), all);
+	await sleep(600);
 	const blank = await copied(() => page.mouse.dblclick(r.x + r.cell * 40.5, r.y), false);
 	say('a double click on blanks copies nothing', is(blank), blank);
 });
