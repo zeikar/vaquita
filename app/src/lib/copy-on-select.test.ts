@@ -97,6 +97,9 @@ describe('copyOnSelect', () => {
 		t.down({ altKey: true });
 		t.up();
 		expect(t.write).toHaveBeenCalledTimes(1);
+		t.down({ altKey: true, shiftKey: true });
+		t.up();
+		expect(t.write).toHaveBeenCalledTimes(2);
 	});
 
 	it('reports a failed copy', async () => {
