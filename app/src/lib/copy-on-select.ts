@@ -11,7 +11,7 @@ export function copyOnSelect(term: Selecting, report: (message: string) => void,
 	const element = term.element!;
 	const position = () => JSON.stringify(term.getSelectionPosition());
 	// The selection a Shift press found, which it may extend or leave as it is;
-	// any other press starts a new one.
+	// any other press starts a new one, as does every one under mouse tracking.
 	let found: string | undefined;
 	const released = (e: MouseEvent) => {
 		if (e.button !== 0) return;
@@ -29,8 +29,9 @@ export function copyOnSelect(term: Selecting, report: (message: string) => void,
 		if (e.button !== 0 || e.ctrlKey) return;
 		// With mouse tracking on, only an Option press selects; any other is the
 		// program's, and a selection still shown then is an earlier one.
-		if (term.modes.mouseTrackingMode !== 'none' && !e.altKey) return;
-		found = e.shiftKey ? position() : undefined;
+		const tracked = term.modes.mouseTrackingMode !== 'none';
+		if (tracked && !e.altKey) return;
+		found = e.shiftKey && !tracked ? position() : undefined;
 		// A drag can end outside the terminal. On the window, so after xterm's own
 		// handler on the document, which takes a short Option press for a click
 		// that moves the cursor and drops what it selected.
