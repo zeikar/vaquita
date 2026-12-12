@@ -4,6 +4,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal, type IBufferRange } from '@xterm/xterm';
 import { clipboardProvider } from './clipboard-provider';
+import { copyOnSelect } from './copy-on-select';
 import { installHangulFix, type HangulFix } from './hangul-fix';
 import { keyHandler } from './keys';
 import { layoutHeld } from './layout-hold';
@@ -99,6 +100,7 @@ export class TermView implements ViewLike {
 		this.term.loadAddon(new WebLinksAddon(activateUrl, { hover, leave }));
 		this.term.registerLinkProvider(pathLinkProvider(this.term.buffer, this.cwd, { activate, hover, leave }, pathChecker, createNameFinder(this.cwd)));
 		this.keepCommandClicks();
+		copyOnSelect(this.term, this.report);
 		this.term.loadAddon(new ClipboardAddon(undefined, clipboardProvider(() => this.core.pendingReplay > 0, this.report)));
 		this.term.attachCustomKeyEventHandler(
 			keyHandler(
