@@ -102,6 +102,19 @@ describe('copyOnSelect', () => {
 		expect(t.write).toHaveBeenCalledTimes(2);
 	});
 
+	it('says how much it copied, an emoji as one character', async () => {
+		const t = setup();
+		for (const [selection, said] of [
+			['한글 🐬', 'copied 4 characters'],
+			['a', 'copied 1 character'],
+		]) {
+			t.down();
+			t.term.selection = selection;
+			t.up();
+			await vi.waitFor(() => expect(t.report).toHaveBeenLastCalledWith(said, 'info'));
+		}
+	});
+
 	it('reports a failed copy', async () => {
 		const t = setup(vi.fn((_text: string) => Promise.reject(new Error('denied'))));
 		t.term.selection = 'hello';

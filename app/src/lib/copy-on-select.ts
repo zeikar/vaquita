@@ -1,5 +1,6 @@
 import type { Terminal } from '@xterm/xterm';
 import { writeClipboard, type ClipboardWriter } from './clipboard';
+import type { Tone } from './manager';
 
 type Selecting = Pick<Terminal, 'element' | 'modes' | 'getSelection' | 'getSelectionPosition'>;
 
@@ -7,7 +8,7 @@ type Selecting = Pick<Terminal, 'element' | 'modes' | 'getSelection' | 'getSelec
 // button is let go. The mouse is watched rather than onSelectionChange, which
 // also fires for a right click's word and Select All, and not for the same text
 // selected again after typing cleared it. The terminal must be open.
-export function copyOnSelect(term: Selecting, report: (message: string) => void, write: ClipboardWriter = writeClipboard): void {
+export function copyOnSelect(term: Selecting, report: (message: string, tone?: Tone) => void, write: ClipboardWriter = writeClipboard): void {
 	const element = term.element!;
 	const position = () => JSON.stringify(term.getSelectionPosition());
 	// The selection a Shift press found, which it may extend or leave as it is;
@@ -22,7 +23,11 @@ export function copyOnSelect(term: Selecting, report: (message: string) => void,
 		const text = term.getSelection();
 		// A double click on an empty part of a row selects spaces.
 		if (!text.trim()) return;
-		write(text).catch((err) => report(`copy failed: ${err instanceof Error ? err.message : String(err)}`));
+		const n = [...text].length;
+		write(text).then(
+			() => report(`copied ${n} character${n === 1 ? '' : 's'}`, 'info'),
+			(err) => report(`copy failed: ${err instanceof Error ? err.message : String(err)}`),
+		);
 	};
 	const pressed = (e: MouseEvent) => {
 		// A Ctrl+click is a right click.

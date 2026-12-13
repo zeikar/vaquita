@@ -74,6 +74,8 @@ await step('in a shell', async () => {
 	const r = await row('alpha beta gamma');
 	const first = await copied(() => drag(r, 6, 10));
 	say('a drag copies what it selected', is(first, 'beta'), first);
+	const said = await until(() => page.locator('footer .report').textContent({ timeout: 1000 }).catch(() => null), Boolean);
+	say('the status line says so', said === 'copied 4 characters', said);
 	await shot(page, '01-drag');
 	await page.keyboard.type(' ');
 	const again = await copied(() => drag(r, 6, 10));
