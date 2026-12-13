@@ -4,7 +4,7 @@ Each release's notes open with its section here.
 
 ## 0.1.39
 
-- Selecting text in a terminal with the mouse copies it, as Claude Code already does in its own screen; ⌘C is no longer needed.
+- Selecting text in a terminal with the mouse copies it, as Claude Code already does in its own screen, and the status line says so; ⌘C is no longer needed.
 
 ## 0.1.38
 
