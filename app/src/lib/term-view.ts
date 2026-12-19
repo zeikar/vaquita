@@ -6,6 +6,7 @@ import { Terminal, type IBufferRange } from '@xterm/xterm';
 import { clipboardProvider } from './clipboard-provider';
 import { copyOnSelect } from './copy-on-select';
 import { installHangulFix, type HangulFix } from './hangul-fix';
+import { sendCompositionOnBlur } from './composition-blur';
 import { keyHandler } from './keys';
 import { layoutHeld } from './layout-hold';
 import { shownUrl, trimUrl } from './links';
@@ -41,6 +42,7 @@ export class TermView implements ViewLike {
 	private webgl?: WebglAddon;
 	private observer?: ResizeObserver;
 	private hangul?: HangulFix;
+	private stopCompositionOnBlur?: () => void;
 	private visible = false;
 
 	constructor(
@@ -64,6 +66,7 @@ export class TermView implements ViewLike {
 		this.container = container;
 		this.term.open(container);
 		this.hangul = this.installHangul();
+		this.stopCompositionOnBlur = sendCompositionOnBlur(this.term.element!, this.term.textarea!, (text) => this.term.input(text, true));
 		// The held syllable goes out ahead of whatever xterm sends next: Enter,
 		// arrows, Ctrl keys, a paste, the Shift+Enter translation.
 		this.core.beforeData = this.hangul.flush;
@@ -156,6 +159,8 @@ export class TermView implements ViewLike {
 		this.core.beforeData = undefined;
 		this.hangul?.dispose();
 		this.hangul = undefined;
+		this.stopCompositionOnBlur?.();
+		this.stopCompositionOnBlur = undefined;
 	}
 
 	private installHangul(): HangulFix {
