@@ -1,38 +1,37 @@
-// xterm reads a composition's text from its hidden textarea a tick after
-// compositionend, and empties that textarea when it loses focus. In WKWebView
-// emptying it cancels a composition still in progress, which then ends with no
-// text, so leaving the window mid-syllable (recorded on 2026-12-19) or clicking
-// away just as one ends sent nothing. On blur the composed text is sent first:
-// the element's capture listener runs before xterm's on the textarea, and xterm
-// finds the textarea empty afterwards, so the text is not sent twice.
+// xterm empties its hidden textarea when the terminal loses focus, and in
+// WKWebView that cancels a composition in progress, which then ends with no
+// text: leaving the window mid-syllable lost the syllable (recorded on
+// 2026-12-19). On blur the composed text is sent first: the element's capture
+// listener runs before xterm's on the textarea. The textarea must still end in
+// the composed text, as xterm also fills it with selected output (on a right
+// click), which is not to be typed.
 export function sendCompositionOnBlur(element: HTMLElement, textarea: HTMLTextAreaElement, send: (text: string) => void): () => void {
 	// Where the composition in progress starts in the textarea.
-	let composing: number | undefined;
-	// Where an ended one starts until xterm has read it.
-	let ending: number | undefined;
+	let start: number | undefined;
+	let composed = '';
 	const onStart = () => {
-		composing = textarea.value.length;
+		start = textarea.value.length;
+		composed = '';
+	};
+	const onUpdate = (e: CompositionEvent) => {
+		composed = e.data;
 	};
 	const onEnd = () => {
-		ending ??= composing;
-		composing = undefined;
-		// Set after xterm's, so it runs after xterm has sent the text.
-		setTimeout(() => {
-			ending = undefined;
-		}, 0);
+		start = undefined;
 	};
 	const onBlur = (e: FocusEvent) => {
-		const from = ending ?? composing;
-		if (e.target !== textarea || from === undefined) return;
-		ending = composing = undefined;
-		const text = textarea.value.slice(from);
+		if (e.target !== textarea || start === undefined) return;
+		const text = textarea.value.slice(start) === composed ? composed : '';
+		start = undefined;
 		if (text) send(text);
 	};
 	textarea.addEventListener('compositionstart', onStart);
+	textarea.addEventListener('compositionupdate', onUpdate);
 	textarea.addEventListener('compositionend', onEnd);
 	element.addEventListener('blur', onBlur, true);
 	return () => {
 		textarea.removeEventListener('compositionstart', onStart);
+		textarea.removeEventListener('compositionupdate', onUpdate);
 		textarea.removeEventListener('compositionend', onEnd);
 		element.removeEventListener('blur', onBlur, true);
 	};

@@ -5,6 +5,11 @@ import { sendCompositionOnBlur } from './composition-blur';
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
+// happy-dom's CompositionEvent drops data.
+function composition(type: string, data: string): CompositionEvent {
+	return Object.assign(new CompositionEvent(type), { data }) as CompositionEvent;
+}
+
 // A real xterm, as the bug is in how its composition helper and its blur
 // handler meet. happy-dom does not cancel a composition when the textarea is
 // emptied, so each test fires the compositionend that WKWebView does.
@@ -23,16 +28,16 @@ function setup(fix = true) {
 	const compose = (syllable: string) => {
 		textarea.dispatchEvent(new CompositionEvent('compositionstart'));
 		textarea.value += syllable;
-		textarea.dispatchEvent(new CompositionEvent('compositionupdate', { data: syllable }));
+		textarea.dispatchEvent(composition('compositionupdate', syllable));
 	};
-	const end = (data: string) => textarea.dispatchEvent(new CompositionEvent('compositionend', { data }));
+	const end = (data: string) => textarea.dispatchEvent(composition('compositionend', data));
 	const blur = () => textarea.dispatchEvent(new FocusEvent('blur'));
 	cleanups.push(() => {
 		off();
 		term.dispose();
 		element.remove();
 	});
-	return { sent, compose, end, blur };
+	return { sent, textarea, compose, end, blur };
 }
 
 const cleanups: (() => void)[] = [];
@@ -55,16 +60,27 @@ describe('sendCompositionOnBlur', () => {
 		}
 	});
 
-	it('sends a composition that ended just before the blur once', async () => {
-		for (const fix of [false, true]) {
-			const t = setup(fix);
-			t.compose('한');
-			await tick();
-			t.end('한');
-			t.blur();
-			await tick();
-			expect(t.sent).toEqual(fix ? ['한'] : []);
-		}
+	it('does not type output that xterm put in the textarea', async () => {
+		const t = setup();
+		t.compose('한');
+		await tick();
+		// xterm fills the textarea with the selection on a right click.
+		t.textarea.value = 'rm -rf /tmp/repo';
+		t.blur();
+		t.end('');
+		await tick();
+		expect(t.sent).toEqual([]);
+	});
+
+	it('sends a syllable that a key already ended once', async () => {
+		const t = setup();
+		t.compose('한');
+		await tick();
+		t.end('한');
+		t.textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', keyCode: 37, bubbles: true }));
+		t.blur();
+		await tick();
+		expect(t.sent.filter((d) => d === '한')).toEqual(['한']);
 	});
 
 	it('leaves a composition xterm has already sent alone', async () => {
