@@ -58,7 +58,7 @@ cat > "$out/Contents/Info.plist" <<PLIST
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>A program running in a vaquita session wants to use the microphone.</string>
+	<string>A program in a vaquita session asked for it. Allowing it lets programs in any vaquita session use the microphone.</string>
 </dict>
 </plist>
 PLIST
