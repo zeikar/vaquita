@@ -117,10 +117,14 @@ await step('+', async () => {
 	const opened = await until(dialogOpen, (o) => o, 3000);
 	const folder = await dialog.locator('input[aria-label="Folder"]').inputValue();
 	say('the dialog, the repo as its folder', opened && folder === repo, { opened, folder });
+	// Too long for a tab, for the icon's width below.
+	await dialog.locator('input[aria-label="Name"]').fill('a session title much too long for a tab to show in full');
 	await page.keyboard.press('Enter');
 	const after = await until(() => sessionRows.count(), (n) => n === rows + 1);
 	const t = await until(tabs, (t) => t.length === 3 && t[2].active);
 	say('a third row and a third tab, last and active', after === rows + 1 && t.length === 3 && isSession(t[2]) && t[2].active, { rows: after, tabs: t });
+	const icons = await page.locator('.tabs .tab[data-path^="session:"] button.name > svg').evaluateAll((all) => all.map((i) => i.getBoundingClientRect().width));
+	say('a long title is cut and its icon keeps its size', icons.length === 2 && icons.every((w) => w === 14), icons);
 	await shot(page, '03-new-session');
 });
 

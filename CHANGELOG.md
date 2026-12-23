@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.41
+
+- The agent icon in a session's tab keeps its size when the title is long; it shrank.
+
 ## 0.1.40
 
 - A Korean syllable still being typed in a terminal is sent when you switch to another app or click elsewhere; it disappeared.
