@@ -124,7 +124,8 @@ await step('+', async () => {
 	const t = await until(tabs, (t) => t.length === 3 && t[2].active);
 	say('a third row and a third tab, last and active', after === rows + 1 && t.length === 3 && isSession(t[2]) && t[2].active, { rows: after, tabs: t });
 	const icons = await page.locator('.tabs .tab[data-path^="session:"] button.name > svg').evaluateAll((all) => all.map((i) => i.getBoundingClientRect().width));
-	say('a long title is cut and its icon keeps its size', icons.length === 2 && icons.every((w) => w === 14), icons);
+	const cut = await page.locator('.tabs .tab.active .label').evaluate((l) => l.scrollWidth > l.clientWidth);
+	say('a long title is cut and its icon keeps its size', cut && icons.length === 2 && icons.every((w) => w === 14), { cut, icons });
 	await shot(page, '03-new-session');
 });
 

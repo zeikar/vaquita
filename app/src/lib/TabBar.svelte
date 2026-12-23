@@ -323,7 +323,7 @@
 		outline-offset: -1px;
 	}
 	/* A long title gives way, never the agent's icon. */
-	.name :global(svg) {
+	.name > :global(svg) {
 		flex: none;
 	}
 	.label {
