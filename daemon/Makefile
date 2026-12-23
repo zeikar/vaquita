@@ -10,10 +10,12 @@ SIGN ?=
 # VERSION is the release; the release workflow sets it from the tag. BUILD is
 # what vaquitad reports (`vaquitad version`, the hello): dev for a plain make,
 # else VERSION and, after a +, a fingerprint of the daemon's committed files
-# other than tests. The app replaces a running daemon whose fingerprint differs
-# from the one it ships, so a release that leaves the daemon alone restarts no
-# daemon, and it leaves a dev one alone.
+# other than tests, and of the script that wraps it in its helper app, whose
+# Info.plist decides what macOS lets the sessions ask for. The app replaces a
+# running daemon whose fingerprint differs from the one it ships, so a release
+# that leaves both alone restarts no daemon, and it leaves a dev one alone.
 VERSION ?= dev
+HELPER := ../app/scripts/helper-app.sh
 ifeq ($(VERSION),dev)
 BUILD := dev
 else
@@ -23,10 +25,10 @@ $(error VERSION is set, but the daemon's files are not committed in git, which i
 endif
 # The fingerprint is of the committed files, and go build compiles the ones on
 # disk, so they must be the same.
-ifneq ($(shell git status --porcelain -- . | grep -v '_test\.go$$'),)
-$(error VERSION is set, but the daemon has uncommitted changes, which its fingerprint would not show)
+ifneq ($(shell git status --porcelain -- . $(HELPER) | grep -v '_test\.go$$'),)
+$(error VERSION is set, but the daemon or $(HELPER) has uncommitted changes, which its fingerprint would not show)
 endif
-BUILD := $(VERSION)+$(shell git ls-tree -r HEAD . | grep -v '_test\.go$$' | git hash-object --stdin | cut -c1-12)
+BUILD := $(VERSION)+$(shell git ls-tree -r HEAD . $(HELPER) | grep -v '_test\.go$$' | git hash-object --stdin | cut -c1-12)
 endif
 
 # Without the symbol table and DWARF (-s -w) the binary is a third smaller and

@@ -236,10 +236,11 @@ jobs:
 
       # The app replaces a running daemon whose build names other daemon code
       # than the vaquitad inside it: the build is VERSION, a +, and the
-      # fingerprint daemon/Makefile takes of the daemon's committed files.
+      # fingerprint daemon/Makefile takes of the daemon's committed files and
+      # the script that makes its helper app.
       - name: Verify daemon build
         run: |
-          fingerprint="$(git -C daemon ls-tree -r HEAD . | grep -v '_test\.go$' | git hash-object --stdin | cut -c1-12)"
+          fingerprint="$(git -C daemon ls-tree -r HEAD . ../app/scripts/helper-app.sh | grep -v '_test\.go$' | git hash-object --stdin | cut -c1-12)"
           want="$VERSION+$fingerprint"
           for APP in app/src-tauri/target/release/bundle/macos/vaquita.app "$UPDATER_APP"; do
             got="$("$APP/Contents/Helpers/vaquitad.app/Contents/MacOS/vaquitad" version)"
