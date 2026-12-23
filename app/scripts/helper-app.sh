@@ -29,7 +29,9 @@ done
 iconutil -c icns -o "$out/Contents/Resources/icon.icns" "$icons/small.iconset"
 
 # CFBundleVersion 0 is below the app's, so LaunchServices prefers vaquita.app
-# over this helper, which shares its identifier.
+# over this helper, which shares its identifier. What a session runs asks for
+# the microphone as the daemon, and without the usage description macOS kills
+# the program that asks instead of showing its prompt.
 cat > "$out/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -55,6 +57,8 @@ cat > "$out/Contents/Info.plist" <<PLIST
 	<string>${VERSION:-0}</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>A program running in a vaquita session wants to use the microphone.</string>
 </dict>
 </plist>
 PLIST

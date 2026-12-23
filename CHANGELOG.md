@@ -5,6 +5,7 @@ Each release's notes open with its section here.
 ## 0.1.41
 
 - The agent icon in a session's tab keeps its size when the title is long; it shrank.
+- A program run in a session, such as a recording script, can ask for the microphone; macOS ended it without showing the question. This applies once the daemon starts from this version, as after restarting the Mac.
 
 ## 0.1.40
 
