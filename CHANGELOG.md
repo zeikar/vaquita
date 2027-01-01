@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.42
+
+- On macOS 27, the app no longer quits now and then while text is selected; an error inside macOS ended it.
+
 ## 0.1.41
 
 - The agent icon in a session's tab keeps its size when the title is long; it shrank.
