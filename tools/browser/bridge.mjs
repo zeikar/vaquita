@@ -121,7 +121,7 @@ function openPath(p) {
 	const st = fs.statSync(real);
 	if (st.isDirectory()) return { action: 'opened' };
 	if (st.mode & 0o111) return { action: 'revealed', why: 'it is executable' };
-	if (['txt', 'ts', 'js', 'md', 'png', 'json', 'env', ''].includes(ext(real)) || path.basename(real).startsWith('.')) return { action: 'view', path: real };
+	if (['txt', 'ts', 'js', 'md', 'png', 'svg', 'json', 'env', ''].includes(ext(real)) || path.basename(real).startsWith('.')) return { action: 'view', path: real };
 	return { action: 'opened' };
 }
 
@@ -403,6 +403,13 @@ function run(cmd, args) {
 			} catch (e) {
 				throw typeof e === 'string' ? e : ioError(e);
 			}
+		case 'peek_image':
+			try {
+				const r = openPath(args.path);
+				return r.action === 'view' && kindOf(r.path) === 'image' ? r.path : null;
+			} catch (e) {
+				throw ioError(e);
+			}
 		case 'open_path':
 			try {
 				return openPath(args.path);
@@ -456,7 +463,7 @@ http
 		if (url.pathname === '/file') {
 			try {
 				const p = url.searchParams.get('path');
-				res.setHeader('content-type', ext(p) === 'png' ? 'image/png' : 'application/octet-stream');
+				res.setHeader('content-type', { png: 'image/png', svg: 'image/svg+xml' }[ext(p)] ?? 'application/octet-stream');
 				return res.end(fs.readFileSync(p));
 			} catch {
 				res.statusCode = 404;

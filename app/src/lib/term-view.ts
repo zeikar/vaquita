@@ -11,6 +11,7 @@ import { keyHandler } from './keys';
 import { layoutHeld } from './layout-hold';
 import { shownUrl, trimUrl } from './links';
 import { activateUri, type LineCol, type LinkText } from './file-links';
+import { ImagePeek } from './image-peek';
 import type { Tone, ViewLike } from './manager';
 import { createNameFinder, pathChecker } from './path-exists';
 import { pathLinkProvider } from './path-link-provider';
@@ -42,6 +43,7 @@ export class TermView implements ViewLike {
 	private webgl?: WebglAddon;
 	private observer?: ResizeObserver;
 	private hangul?: HangulFix;
+	private peek?: ImagePeek;
 	private stopCompositionOnBlur?: () => void;
 	private visible = false;
 
@@ -73,7 +75,7 @@ export class TermView implements ViewLike {
 		this.fit = new FitAddon();
 		this.term.loadAddon(this.fit);
 		// Output chooses both the visible text and the URI, so a link opens only on
-		// Cmd+click and its URI is shown as a tooltip while hovered. For OSC 8
+		// Cmd+click and its URI is shown while hovered (ImagePeek). For OSC 8
 		// hyperlinks xterm passes the link's URI to linkHandler, not the visible text.
 		// Without allowNonHttpProtocols xterm would drop file: links; activateUri is
 		// the one gate that decides what a click opens. The path provider asks the
@@ -84,12 +86,10 @@ export class TermView implements ViewLike {
 		// xterm calls linkHandler's activate with the link's range third.
 		const activate = (e: MouseEvent, uri: LinkText, at?: LineCol) => activateUri(e, uri, at, this.report, this.onView);
 		const activateUrl = (e: MouseEvent, uri: string) => activate(e, uri);
-		const hover = (_e: MouseEvent, uri: string) => {
-			container.title = uri;
-		};
-		const leave = () => {
-			container.title = '';
-		};
+		const peek = new ImagePeek(container);
+		this.peek = peek;
+		const hover = (_e: MouseEvent, uri: string) => peek.hover(uri);
+		const leave = () => peek.leave();
 		// xterm hands over the link's part on one row; the decision is made on its
 		// whole line, so every row of a wrapped link opens the same place. A target
 		// with nothing to cut leaves the buffer unread.
@@ -213,6 +213,7 @@ export class TermView implements ViewLike {
 			this.dropWebgl();
 			console.warn('WebGL renderer unavailable:', e);
 		}
+		this.peek?.start();
 		this.refit();
 		this.observer = new ResizeObserver(() => this.refit());
 		this.observer.observe(container);
@@ -220,6 +221,7 @@ export class TermView implements ViewLike {
 	}
 
 	private stop(): void {
+		this.peek?.stop();
 		this.dropWebgl();
 		this.observer?.disconnect();
 		this.observer = undefined;

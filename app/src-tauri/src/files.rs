@@ -12,7 +12,8 @@
 //!
 //! A Markdown preview shows the images its file names, which nobody clicked:
 //! only those inside the file's repo, or beside a file that is in none
-//! (view_image).
+//! (view_image). One a path in the terminal names shows while ⌘ is held on the
+//! link, wherever it is, by the gate a click goes through (peek_image).
 
 use std::ffi::{CString, OsString};
 use std::fs::{File, Metadata, OpenOptions};
@@ -99,10 +100,11 @@ pub struct Viewable {
     kind: Kind,
 }
 
-// The static assetProtocol scope is empty: here and in view_image a file is
-// allowed, one at a time and only just after it was judged, so the scope never
-// holds a folder, a glob or anything the gate in open_path.rs would reveal. A
-// tab asks this on every show, which judges a restored tab afresh.
+// The static assetProtocol scope is empty: here, in view_image and in
+// peek_image a file is allowed, one at a time and only just after it was
+// judged, so the scope never holds a folder, a glob or anything the gate in
+// open_path.rs would reveal. A tab asks this on every show, which judges a
+// restored tab afresh.
 #[tauri::command]
 pub async fn view_path(app: AppHandle, path: String) -> Result<Viewable, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -182,6 +184,38 @@ pub async fn view_image(app: AppHandle, file: String, src: String, repo: Option<
         let path = preview_image(Path::new(&file), &src, repo.as_deref().map(Path::new), Path::new(&home), &open_path::handler_id)?;
         app.asset_protocol_scope().allow_file(&path).map_err(|e| e.to_string())?;
         Ok(path)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The image a click on a path in the terminal would show in a tab; None when
+/// the click would do anything else.
+fn peeked(path: &str, host: &str, home: &Path, handler: &dyn Fn(&Path) -> Option<String>) -> Result<Option<PathBuf>, String> {
+    let (_, action) = open_path::resolve(path, host, home, handler)?;
+    Ok(match action {
+        Action::View { path, kind: Kind::Image } => Some(path),
+        _ => None,
+    })
+}
+
+/// Lets the webview load the image a terminal link names, and names it, for the
+/// preview shown while ⌘ is held on the link. Nobody clicked, but ⌘ held on one
+/// link points at that file as a click does, so unlike a Markdown preview's it
+/// may be anywhere: agents write their screenshots to temporary folders. It
+/// takes one of the slots of the hover's other questions, and shows nothing
+/// when none is free.
+#[tauri::command]
+pub async fn peek_image(app: AppHandle, path: String, host: String) -> Result<Option<PathBuf>, String> {
+    let Some(slot) = open_path::SLOTS.take() else { return Ok(None) };
+    tauri::async_runtime::spawn_blocking(move || {
+        let _slot = slot;
+        let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
+        let image = peeked(&path, &host, Path::new(&home), &open_path::handler_id)?;
+        if let Some(path) = &image {
+            app.asset_protocol_scope().allow_file(path).map_err(|e| e.to_string())?;
+        }
+        Ok(image)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -433,6 +467,22 @@ mod tests {
         assert_eq!(image(&readme, "clip.mp4", Some(&repo)), Err("not an image the app shows".to_string()));
         assert_eq!(image(&readme, "docs", Some(&repo)), Err("not an image the app shows".to_string()));
         assert_eq!(image(&readme, "missing.png", Some(&repo)), Err("no such file".to_string()));
+    }
+
+    #[test]
+    fn a_terminal_link_peeks_only_at_what_a_click_shows_as_an_image() {
+        let (repo, other) = image_repo("peek");
+        let peek = |p: &Path, host: &str| peeked(p.to_str().unwrap(), host, Path::new("/nonexistent-home"), &opener);
+        assert_eq!(peek(&repo.join("docs/shot.png"), ""), Ok(Some(repo.join("docs/shot.png"))));
+        // By its canonical path, the one that was judged.
+        std::os::unix::fs::symlink(other.join("out.png"), repo.join("link")).unwrap();
+        assert_eq!(peek(&repo.join("link"), ""), Ok(Some(other.join("out.png"))));
+        assert_eq!(peek(&file(&repo, "run.png", 0o755), ""), Ok(None));
+        assert_eq!(peek(&file(&repo, "clip.mp4", 0o644), ""), Ok(None));
+        assert_eq!(peek(&repo.join("README.md"), ""), Ok(None));
+        assert_eq!(peek(&repo, ""), Ok(None));
+        assert_eq!(peek(&repo.join("missing.png"), ""), Err("no such file".to_string()));
+        assert!(peek(&repo.join("docs/shot.png"), "elsewhere.example.com").is_err());
     }
 
     #[test]

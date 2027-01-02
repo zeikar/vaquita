@@ -91,6 +91,7 @@ export const SHORTCUTS: Section[] = [
 			{ does: 'Delete to start of line', keys: [terminal({ key: 'Backspace', meta: true })] },
 			{ does: 'New line without sending', keys: [terminal({ key: 'Enter', shift: true })] },
 			{ does: 'Open a link or path', keys: [{ by: 'mouse', label: '⌘-click' }] },
+			{ does: 'Preview an image path', keys: [{ by: 'mouse', label: '⌘-hover' }] },
 		],
 	},
 ];

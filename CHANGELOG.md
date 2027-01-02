@@ -2,6 +2,10 @@
 
 Each release's notes open with its section here.
 
+## 0.1.43
+
+- Holding ⌘ with the pointer on an image's path in a terminal shows the image beside it, until you let go or move away. A ⌘-click still opens it in a tab.
+
 ## 0.1.42
 
 - On macOS 27, the app no longer quits now and then while text is selected; an error inside macOS ended it.

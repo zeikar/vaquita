@@ -115,6 +115,50 @@ footer {
 	overflow: hidden;
 }
 
+/* The image a terminal link names, while ⌘ is held on it (image-peek.ts), over
+   xterm's own layers; the context menu's look, as it floats the same way. */
+.image-peek {
+	position: absolute;
+	z-index: 20;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: max-content;
+	min-width: 180px;
+	max-width: min(490px, 100%);
+	padding: 5px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 8px;
+	background: #2c2c2d;
+	box-shadow:
+		0 0 0 0.5px rgba(0, 0, 0, 0.8),
+		0 10px 28px rgba(0, 0, 0, 0.45);
+	pointer-events: none;
+}
+
+/* Gives way when the box is held to the room beside the pointer. */
+.image-peek img {
+	align-self: center;
+	min-height: 0;
+	max-width: 100%;
+	max-height: 360px;
+	object-fit: contain;
+	border-radius: 4px;
+}
+
+/* As wide as the image before it gives way, never wider for a long path, so
+   that the path does not wrap anew as the image shrinks. */
+.image-peek p {
+	flex: none;
+	width: 0;
+	min-width: 100%;
+	margin: 5px 0 0;
+	color: #999;
+	font-size: 11px;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
 /* The update notices float in the bottom right, above the status bar and
    over the terminal: one that comes or goes resizes no terminal, which would
    make the agent in it redraw. Only the cards take clicks. */

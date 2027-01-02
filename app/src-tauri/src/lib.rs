@@ -214,6 +214,7 @@ pub fn run() {
             names::find_names,
             files::view_path,
             files::view_image,
+            files::peek_image,
             files::read_text,
             files::write_text,
             folders::read_folder,

@@ -36,8 +36,8 @@ export function writeText(path: string, text: string, stamp?: Stamp): Promise<St
 	return call('write_text', { path, text, expect: stamp ?? null });
 }
 
-// Only for a path view_path or view_image just judged: the asset scope allows
-// no other.
+// Only for a path view_path, view_image or peek_image just judged: the asset
+// scope allows no other.
 export async function fileUrl(path: string): Promise<string> {
 	const { convertFileSrc } = await import('@tauri-apps/api/core');
 	return convertFileSrc(path);
@@ -48,6 +48,18 @@ export async function fileUrl(path: string): Promise<string> {
 // folder of a file in none.
 export async function previewImage(file: string, src: string, repo?: string): Promise<string> {
 	return fileUrl(await call<string>('view_image', { file, src, repo: repo ?? null }));
+}
+
+// The URL of the image a path in the terminal names, for its preview while ⌘ is
+// held on the link; nothing when a click would not show it as an image. Each
+// URL is new, as the page keeps showing what it first loaded from one, and an
+// agent often writes a screenshot again in the same place.
+export async function peekImage(path: string, host: string): Promise<string | undefined> {
+	const judged = await call<string | null>('peek_image', { path, host });
+	if (judged === null) return undefined;
+	const url = new URL(await fileUrl(judged));
+	url.searchParams.set('at', String(Date.now()));
+	return url.href;
 }
 
 export type TabAction = 'close' | 'prev' | 'next' | 'files' | 'shortcuts';
